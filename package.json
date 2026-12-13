@@ -4,11 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 3847",
+    "local": "next dev -H 127.0.0.1 -p 3847",
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 3847",
     "lint": "eslint",
     "test": "node --import tsx --test lib/factory.test.ts",
-    "factory": "tsx scripts/factory-run.ts"
+    "factory": "tsx scripts/factory-run.ts",
+    "factory:ollama": "tsx scripts/factory-run.ts --ollama"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -2,26 +2,53 @@
 
 An internal MVP for architecture governance. A squad describes a change. The factory writes a spec, retrieves the standards it is allowed to cite, and answers as a **generative UI** packet: a closed catalog of components, not a chat transcript. An evaluator in code checks the packet. The Architecture Board still accepts or rejects it.
 
-The sample corpus is fictional. It is not a live Fawry control document. Replace `lib/corpus.ts` with the board's real standards when you have them.
+This project is meant to run **locally** on your machine (with optional local Ollama). The sample corpus is fictional — replace `lib/corpus.ts` with the board's real standards when you have them.
 
-Payment services in that corpus stay on **Java 21 and Spring Boot 3.4**, PostgreSQL, OpenShift, and GitLab CI. This console is the AI surface beside that stack. It is TypeScript on purpose: the catalog, the pyramid, and the loop are the thing being taught. A model is not required to run it.
+## Run locally
 
-## Run it
+Needs **Node 20+**. Optional: **Ollama** with `qwen2.5` for model drafts.
 
 ```bash
+# 1) clone / open this repo on your laptop
+cd fawry-software-factory   # or your folder name
+
+# 2) install
 npm install
-npm test
-npm run dev
+
+# 3) optional local model
+cp .env.example .env.local
+ollama serve
+ollama pull qwen2.5
+
+# 4) start the app (binds to 127.0.0.1 only)
+npm run local
 ```
 
-The dev server listens on port **3847**. Open the floor, pick a sample request (a new processor, a Node.js exception, Kafka, an agent pilot), and read the packet.
+Open **http://127.0.0.1:3847**
 
-- **Floor** — the loop: spec, retrieve, draft, evaluate, revise.
-- **Standards** — the retrieval corpus.
-- **Board** — packets you file. Accepting one does not deploy anything.
-- **Register** — standing ADRs, plus decisions accepted in this browser.
+| Page | What it is |
+| --- | --- |
+| **Floor** (`/`) | Spec → retrieve → draft → evaluate → revise |
+| **Standards** | Retrieval corpus |
+| **Board** | Packets you file (browser only) |
+| **Register** | Standing ADRs + accepted decisions |
 
-Decisions you accept stay in `localStorage` on this device. The server does not keep them.
+On the Floor:
+
+1. Leave **Deterministic** for no model, or pick **Local Ollama (qwen2.5)**.
+2. Type a change request or click a sample.
+3. **Run the factory** — read the gen-UI packet.
+4. **File with the board** when a gate/ADR appears (stored in `localStorage` on this browser only).
+
+CLI (same machine):
+
+```bash
+npm test
+npm run factory -- "What stack is approved for a new payment service?"
+npm run factory:ollama -- "Add wallet cash-in through a new third-party processor…"
+```
+
+No cloud deploy is required. Do not publish this app to a remote host if you want Ollama — the server must reach `127.0.0.1:11434` on **your** PC.
 
 ## The prompt pyramid
 
