@@ -15,3 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Fawry Software Factory
+
+- Prefer `.cursor/skills/software-factory` for governance requests and `/factory`.
+- Prefer `.cursor/skills/factory-canvas` to show packets as Cursor Canvases.
+- Default draft is deterministic (`lib/run.ts`). No local model. Hosted Cursor models are optional only.
+- Never invent standards, never mark ADRs accepted, never let a model author `findings`.
+

@@ -1,0 +1,25 @@
+{
+  "name": "fawry-software-factory",
+  "mode": "governance",
+  "model": {
+    "required": false,
+    "local": false,
+    "preferred": "cursor-hosted",
+    "draftDefault": "deterministic"
+  },
+  "ui": {
+    "nextFloor": true,
+    "cursorCanvas": true,
+    "skills": ["software-factory", "factory-canvas"]
+  },
+  "policy": {
+    "acceptAdr": "user",
+    "deploy": "user",
+    "merge": "user",
+    "inventStandard": false
+  },
+  "chat": {
+    "autoStart": false,
+    "commands": ["/factory"]
+  }
+}

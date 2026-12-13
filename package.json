@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 3847",
     "lint": "eslint",
-    "test": "node --import tsx --test lib/factory.test.ts"
+    "test": "node --import tsx --test lib/factory.test.ts",
+    "factory": "tsx scripts/factory-run.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

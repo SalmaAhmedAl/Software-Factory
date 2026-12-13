@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { toCanvasPacket } from "./canvas-packet.ts";
 import { applyPatches, evaluate, rollup } from "./evaluate.ts";
 import { classify, isProposal, wantsAgentWrite } from "./intent.ts";
 import { crossSiteWriteBlocked } from "./request-guard.ts";
@@ -179,5 +180,31 @@ describe("cross-site writes", () => {
     assert.equal(crossSiteWriteBlocked(new Headers()), true);
     assert.equal(crossSiteWriteBlocked(new Headers({ origin: "null" })), true);
     assert.equal(crossSiteWriteBlocked(new Headers({ origin: "http://127.0.0.1:3847" })), false);
+  });
+});
+
+describe("canvas packet", () => {
+  it("maps every sample run into Cursor Canvas sections without inventing nodes", () => {
+    for (const scenario of SCENARIOS) {
+      const run = runFactory(scenario.task);
+      const canvas = toCanvasPacket(run);
+      assert.equal(canvas.verdict, run.verdict, scenario.id);
+      assert.equal(canvas.sections.length, run.nodes.length, scenario.id);
+      assert.equal(
+        canvas.sections.map((section) => section.kind).join(","),
+        run.nodes.map((node) => node.type).join(","),
+        scenario.id,
+      );
+      assert.ok(canvas.title.length > 0, scenario.id);
+      assert.equal(canvas.skill, run.skill, scenario.id);
+    }
+  });
+
+  it("uses refuse tone as danger for Canvas callouts", () => {
+    const run = runFactory(SCENARIOS.find((item) => item.id === "agent-write")!.task);
+    const canvas = toCanvasPacket(run);
+    const callout = canvas.sections.find((section) => section.kind === "callout");
+    assert.ok(callout);
+    assert.equal(callout.tone, "danger");
   });
 });

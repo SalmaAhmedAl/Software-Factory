@@ -68,7 +68,26 @@ The drafter may only emit components the renderer knows:
 
 No model is called. The drafter is auditable code, which is what you want for a first governance tool. To put a model behind it later, replace `draft()` and keep `evaluate()`. Do not let the model write `findings`, accept an ADR, or cite an id that retrieval did not return.
 
+**You do not need a local model.** Cursor's hosted models are enough if you want an optional model-backed draft. Ollama / LM Studio are not part of this path.
+
 The loop is the software-factory shape — spec, retrieve, draft, evaluate, human — described in [CS146S, The Modern Software Developer](https://themodernsoftware.dev/). The catalog is the generative UI pattern from the [AI SDK](https://ai-sdk.dev/docs/ai-sdk-ui/generative-user-interfaces): a tool result becomes a component you already trust.
+
+## Cursor skills + Canvas (gen dynamic UI)
+
+This repo ships two Agent Skills under `.cursor/skills/`:
+
+| Skill | What it does |
+| --- | --- |
+| `software-factory` | Runs the governance loop from Cursor (`/factory` or attach the skill). |
+| `factory-canvas` | Renders the packet as a **Cursor Canvas** — Cursor's interactive gen UI beside chat. |
+
+```bash
+npm run factory -- "Add wallet cash-in through a new third-party processor…"
+```
+
+The CLI prints JSON with `run`, `prompt`, and `canvas`. A Cursor agent following `factory-canvas` turns `canvas` into a live Canvas artifact. The Next.js Floor remains the in-browser console; Canvas is the Cursor-native board.
+
+Policy knobs live in `factory.config.json` (`model.required` is `false`, `model.local` is `false`).
 
 ## Sample requests worth clicking
 
