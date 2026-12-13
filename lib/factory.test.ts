@@ -3,9 +3,10 @@ import { describe, it } from "node:test";
 import { toCanvasPacket } from "./canvas-packet.ts";
 import { applyPatches, evaluate, rollup } from "./evaluate.ts";
 import { classify, isProposal, wantsAgentWrite } from "./intent.ts";
+import { parseModelNodes } from "./parse-nodes.ts";
 import { crossSiteWriteBlocked } from "./request-guard.ts";
 import { retrieve } from "./retrieve.ts";
-import { runFactory } from "./run.ts";
+import { runFactory, runFactoryAsync } from "./run.ts";
 import { SCENARIOS } from "./scenarios.ts";
 import type { GenNode } from "./types.ts";
 
@@ -187,6 +188,7 @@ describe("canvas packet", () => {
   it("maps every sample run into Cursor Canvas sections without inventing nodes", () => {
     for (const scenario of SCENARIOS) {
       const run = runFactory(scenario.task);
+      assert.equal(run.draftSource, "deterministic", scenario.id);
       const canvas = toCanvasPacket(run);
       assert.equal(canvas.verdict, run.verdict, scenario.id);
       assert.equal(canvas.sections.length, run.nodes.length, scenario.id);
@@ -206,5 +208,103 @@ describe("canvas packet", () => {
     const callout = canvas.sections.find((section) => section.kind === "callout");
     assert.ok(callout);
     assert.equal(callout.tone, "danger");
+  });
+});
+
+describe("ollama draft path", () => {
+  it("parses model JSON and drops findings", () => {
+    const nodes = parseModelNodes(
+      JSON.stringify({
+        nodes: [
+          {
+            type: "callout",
+            tone: "abstain",
+            kicker: "No decision",
+            title: "The corpus does not cover this.",
+            body: "Abstain.",
+          },
+          {
+            type: "findings",
+            verdict: "pass",
+            items: [{ rule: "X", level: "note", message: "model must not write this" }],
+          },
+          {
+            type: "gate",
+            required: true,
+            forum: "Architecture Board",
+            reason: "Outside the corpus.",
+          },
+        ],
+      }),
+    );
+    assert.equal(nodes.length, 2);
+    assert.ok(nodes.every((node) => node.type !== "findings"));
+  });
+
+  it("drafts with a mocked Ollama chat and still evaluates in code", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/tags")) {
+        return new Response(JSON.stringify({ models: [{ name: "qwen2.5:latest" }] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.endsWith("/api/chat")) {
+        return new Response(
+          JSON.stringify({
+            message: {
+              content: JSON.stringify({
+                nodes: [
+                  {
+                    type: "callout",
+                    tone: "abstain",
+                    kicker: "No decision",
+                    title: "The corpus does not cover this.",
+                    body: "Nothing retrieved clears the bar.",
+                  },
+                  {
+                    type: "spec",
+                    title: "Do not invent a standard",
+                    context: "Graph DB is outside the sample corpus.",
+                    changeType: "Unowned",
+                    acceptance: ["Packet abstains."],
+                    stop: "Stop.",
+                  },
+                  {
+                    type: "evidence",
+                    mode: "near-miss",
+                    items: [],
+                  },
+                  {
+                    type: "gate",
+                    required: true,
+                    forum: "Architecture Board",
+                    reason: "Outside the corpus.",
+                  },
+                ],
+              }),
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response("not found", { status: 404 });
+    }) as typeof fetch;
+
+    try {
+      const run = await runFactoryAsync(
+        "Should we adopt a graph database for social features in the consumer super-app?",
+        { drafter: "ollama" },
+      );
+      assert.equal(run.draftSource, "ollama");
+      assert.equal(run.draftModel, "qwen2.5");
+      assert.equal(run.verdict, "pass");
+      assert.ok(run.nodes.some((node) => node.type === "findings"));
+      assert.ok(run.nodes.some((node) => node.type === "callout"));
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 });

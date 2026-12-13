@@ -68,7 +68,21 @@ The drafter may only emit components the renderer knows:
 
 No model is called. The drafter is auditable code, which is what you want for a first governance tool. To put a model behind it later, replace `draft()` and keep `evaluate()`. Do not let the model write `findings`, accept an ADR, or cite an id that retrieval did not return.
 
-**You do not need a local model.** Cursor's hosted models are enough if you want an optional model-backed draft. Ollama / LM Studio are not part of this path.
+**Default: no model.** Optional local draft uses **Ollama + qwen2.5** on the same machine as `npm run dev`.
+
+```bash
+ollama serve
+ollama pull qwen2.5
+npm run dev
+```
+
+On the Floor, choose **Local Ollama (qwen2.5)**. Or from the CLI:
+
+```bash
+npm run factory -- --ollama "Add wallet cash-in through a new third-party processor…"
+```
+
+The Next server calls `http://127.0.0.1:11434`. A cloud-hosted publish of this app cannot see Ollama on your laptop — run the app locally for the model path. Override with `OLLAMA_HOST` / `OLLAMA_MODEL` if needed. The evaluator stays in code either way.
 
 The loop is the software-factory shape — spec, retrieve, draft, evaluate, human — described in [CS146S, The Modern Software Developer](https://themodernsoftware.dev/). The catalog is the generative UI pattern from the [AI SDK](https://ai-sdk.dev/docs/ai-sdk-ui/generative-user-interfaces): a tool result becomes a component you already trust.
 

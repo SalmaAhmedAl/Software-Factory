@@ -20,6 +20,6 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 - Prefer `.cursor/skills/software-factory` for governance requests and `/factory`.
 - Prefer `.cursor/skills/factory-canvas` to show packets as Cursor Canvases.
-- Default draft is deterministic (`lib/run.ts`). No local model. Hosted Cursor models are optional only.
+- Default draft is deterministic (`lib/run.ts`). Optional local draft: Ollama `qwen2.5` via Floor toggle or `npm run factory -- --ollama "…"`.
 - Never invent standards, never mark ADRs accepted, never let a model author `findings`.
 

@@ -7,7 +7,7 @@ description: Run the Fawry Software Factory decision loop (spec, retrieve, draft
 
 This repo is a **governance factory**, not a code-generation pipeline. A squad describes a change. The factory returns a **closed catalog** of UI components (a generative UI packet). The Architecture Board still accepts or rejects.
 
-You do **not** need a local model. Cursor's hosted models are enough when a model is involved. The default path is deterministic code in `lib/run.ts` — no inference at all.
+The default path is deterministic code in `lib/run.ts` — no inference. Optional local draft uses **Ollama `qwen2.5`** on the same machine (`ollama serve`, `ollama pull qwen2.5`). Cursor hosted models are also fine for experimental drafting. Never require a model to run the Floor.
 
 ## When to use
 
@@ -29,23 +29,30 @@ You do **not** need a local model. Cursor's hosted models are enough when a mode
 ```bash
 npm test
 npx tsx scripts/factory-run.ts "the user's change request here"
+npx tsx scripts/factory-run.ts --ollama "the user's change request here"
 ```
 
 3. The script prints JSON: `run`, `prompt`, and `canvas` (Canvas-ready summary).
 4. Show the packet in chat briefly, then open a **Cursor Canvas** using the sibling skill `factory-canvas` and the `canvas` object from the script.
 5. If the user wants to file it, point them at the Floor / Board pages in the Next app, or keep the canvas as the review artifact.
 
-## Model path (optional, hosted only)
+## Model path (optional)
 
-Use only when the user asks to draft with a model, or the deterministic drafter cannot cover a new intent.
+Use when the user asks for Ollama / qwen2.5, or for a hosted-model experiment.
 
-1. Run retrieval first via `scripts/factory-run.ts` (or `runFactory`) so evidence ids are real.
-2. Copy the `prompt` field (the six-layer pyramid) into the Cursor agent turn.
-3. Ask the **hosted** Cursor model to emit **only** catalog components as JSON matching `GenNode` in `lib/types.ts`.
-4. Run the same packet through `lib/evaluate.ts` (the script's `--evaluate-json` path, or paste into the Floor). Never trust the model for `findings`, ADR acceptance, or citations that retrieval did not return.
-5. Render with `factory-canvas`.
+### Local Ollama (preferred when available)
 
-Do **not** configure Ollama, LM Studio, or any local inference. Do **not** block on missing local models.
+1. Confirm `ollama serve` and `ollama pull qwen2.5`.
+2. Run `npx tsx scripts/factory-run.ts --ollama "…"`, or the Floor toggle **Local Ollama**.
+3. The factory still runs `evaluate()` in code. Model output cannot author `findings`.
+4. Render with `factory-canvas`.
+
+### Hosted Cursor model
+
+1. Run deterministic `factory-run` first so evidence ids are real.
+2. Copy the `prompt` pyramid into a Cursor agent turn.
+3. Ask for JSON catalog nodes only (`GenNode` in `lib/types.ts`).
+4. Re-evaluate in code / Floor. Never trust the model for `findings`, ADR acceptance, or unretrieved citations.
 
 ## Catalog (output contract)
 

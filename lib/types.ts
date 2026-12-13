@@ -81,6 +81,8 @@ export type LoopStep = {
   detail: string;
 };
 
+export type DraftSource = "deterministic" | "ollama";
+
 export type FactoryRun = {
   id: string;
   createdAt: string;
@@ -91,6 +93,8 @@ export type FactoryRun = {
   proposal: boolean;
   covered: boolean;
   revised: boolean;
+  draftSource: DraftSource;
+  draftModel?: string;
   pyramid: PyramidLayer[];
   prompt: string;
   steps: LoopStep[];

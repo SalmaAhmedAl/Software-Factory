@@ -1,5 +1,5 @@
 import { crossSiteWriteBlocked } from "@/lib/request-guard";
-import { runFactory } from "@/lib/run";
+import { runFactoryAsync, type Drafter } from "@/lib/run";
 
 export async function POST(request: Request) {
   if (crossSiteWriteBlocked(request.headers)) {
@@ -18,11 +18,12 @@ export async function POST(request: Request) {
     return Response.json({ error: "Send the request as JSON." }, { status: 400 });
   }
 
-  const task =
-    body && typeof body === "object" && !Array.isArray(body) && "task" in body
-      ? (body as { task: unknown }).task
-      : undefined;
+  const record =
+    body && typeof body === "object" && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : null;
 
+  const task = record?.task;
   if (typeof task !== "string" || task.trim().length < 8) {
     return Response.json({ error: "Describe the change in a sentence." }, { status: 400 });
   }
@@ -30,6 +31,18 @@ export async function POST(request: Request) {
     return Response.json({ error: "Keep the request under 2000 characters." }, { status: 400 });
   }
 
-  const run = runFactory(task);
-  return Response.json({ run });
+  const drafterRaw = record?.drafter;
+  const drafter: Drafter =
+    drafterRaw === "ollama" || drafterRaw === "deterministic"
+      ? drafterRaw
+      : "deterministic";
+
+  try {
+    const run = await runFactoryAsync(task, { drafter });
+    return Response.json({ run });
+  } catch (cause) {
+    const message =
+      cause instanceof Error ? cause.message : "The factory did not answer.";
+    return Response.json({ error: message }, { status: 502 });
+  }
 }

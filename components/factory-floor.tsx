@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GenuiView } from "@/components/genui-view";
 import { PyramidPanel } from "@/components/pyramid-panel";
 import { Button } from "@/components/ui/button";
@@ -9,9 +9,14 @@ import { filePacket } from "@/lib/desk";
 import { packetFromRun, shouldFile } from "@/lib/packet";
 import { previewPyramid } from "@/lib/pyramid";
 import { SCENARIOS } from "@/lib/scenarios";
-import type { FactoryRun } from "@/lib/types";
+import type { DraftSource, FactoryRun } from "@/lib/types";
 
 const preview = previewPyramid();
+
+type OllamaProbe =
+  | { ok: true; model: string; host: string }
+  | { ok: false; model: string; host: string; error: string }
+  | null;
 
 export function FactoryFloor() {
   const [task, setTask] = useState("");
@@ -19,6 +24,31 @@ export function FactoryFloor() {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filed, setFiled] = useState(false);
+  const [drafter, setDrafter] = useState<DraftSource>("deterministic");
+  const [ollama, setOllama] = useState<OllamaProbe>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch("/api/factory/ollama");
+        const body = (await response.json()) as OllamaProbe;
+        if (!cancelled) setOllama(body);
+      } catch {
+        if (!cancelled) {
+          setOllama({
+            ok: false,
+            host: "http://127.0.0.1:11434",
+            model: "qwen2.5",
+            error: "Cannot reach the Ollama status endpoint.",
+          });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function submit(nextTask = task) {
     const value = nextTask.trim();
@@ -30,7 +60,7 @@ export function FactoryFloor() {
       const response = await fetch("/api/factory/run", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ task: value }),
+        body: JSON.stringify({ task: value, drafter }),
       });
       const body = (await response.json()) as { run?: FactoryRun; error?: string };
       if (!response.ok || !body.run) {
@@ -99,9 +129,48 @@ export function FactoryFloor() {
               }
             }}
           />
+          <fieldset className="flex flex-wrap items-center gap-3 text-sm">
+            <legend className="sr-only">Draft source</legend>
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="radio"
+                name="drafter"
+                checked={drafter === "deterministic"}
+                onChange={() => setDrafter("deterministic")}
+              />
+              Deterministic (no model)
+            </label>
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="radio"
+                name="drafter"
+                checked={drafter === "ollama"}
+                onChange={() => setDrafter("ollama")}
+              />
+              Local Ollama (qwen2.5)
+            </label>
+            <span className="text-xs text-muted-foreground">
+              {ollama === null
+                ? "Checking Ollama…"
+                : ollama.ok
+                  ? `Ready at ${ollama.host} · ${ollama.model}`
+                  : ollama.error}
+            </span>
+          </fieldset>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" disabled={running || task.trim().length < 8}>
-              {running ? "Running the loop…" : "Run the factory"}
+            <Button
+              type="submit"
+              disabled={
+                running ||
+                task.trim().length < 8 ||
+                (drafter === "ollama" && ollama !== null && !ollama.ok)
+              }
+            >
+              {running
+                ? drafter === "ollama"
+                  ? "Drafting with Ollama…"
+                  : "Running the loop…"
+                : "Run the factory"}
             </Button>
             <span className="text-xs text-muted-foreground">{task.length}/2000 · Ctrl+Enter</span>
           </div>
@@ -153,7 +222,11 @@ export function FactoryFloor() {
               <span aria-hidden>·</span>
               <span>{run.revised ? "Corrected once" : "First draft held"}</span>
               <span aria-hidden>·</span>
-              <span>No model call</span>
+              <span>
+                {run.draftSource === "ollama"
+                  ? `Ollama · ${run.draftModel ?? "local"}`
+                  : "No model call"}
+              </span>
             </div>
             <GenuiView nodes={run.nodes} />
             {shouldFile(run) ? (
@@ -207,8 +280,9 @@ export function FactoryFloor() {
             </p>
             <p>
               The loop — spec, retrieve, draft, evaluate, revise, then a human — is the software factory
-              from the modern-software course, kept small enough to run with no model key. The drafter is
-              a specialist in this repo. A model can replace that one function later. The evaluator stays.
+              from the modern-software course. The default drafter is a specialist in this repo. Flip to
+              Local Ollama to draft with qwen2.5 on your machine (`ollama serve` + `ollama pull qwen2.5`).
+              The Next app must run on the same host as Ollama. The evaluator stays in code either way.
             </p>
           </div>
         </details>

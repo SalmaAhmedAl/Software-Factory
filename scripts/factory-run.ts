@@ -1,28 +1,34 @@
 #!/usr/bin/env npx tsx
 /**
- * CLI for Cursor agents: run the deterministic factory and emit JSON
- * for chat + Cursor Canvas. No local model required.
+ * CLI for Cursor agents / local Ollama:
  *
- *   npx tsx scripts/factory-run.ts "add a new payment processor"
- *   npx tsx scripts/factory-run.ts --prompt-only "…"
+ *   npm run factory -- "change request"
+ *   npm run factory -- --ollama "change request"
+ *   npm run factory -- --prompt-only "…"
  */
 import { toCanvasPacket } from "../lib/canvas-packet";
-import { runFactory } from "../lib/run";
+import { runFactoryAsync, type Drafter } from "../lib/run";
 
 function usage(): never {
   console.error(
-    'Usage: npx tsx scripts/factory-run.ts [--prompt-only] "change request"',
+    'Usage: npx tsx scripts/factory-run.ts [--ollama] [--prompt-only] "change request"',
   );
   process.exit(2);
 }
 
 const args = process.argv.slice(2);
 const promptOnly = args.includes("--prompt-only");
-const task = args.filter((arg) => arg !== "--prompt-only").join(" ").trim();
+const useOllama = args.includes("--ollama");
+const task = args
+  .filter((arg) => arg !== "--prompt-only" && arg !== "--ollama")
+  .join(" ")
+  .trim();
 
 if (!task) usage();
 
-const run = runFactory(task);
+const drafter: Drafter = useOllama ? "ollama" : "deterministic";
+
+const run = await runFactoryAsync(task, { drafter });
 const canvas = toCanvasPacket(run);
 
 if (promptOnly) {
@@ -34,7 +40,12 @@ if (promptOnly) {
 const payload = {
   ok: true,
   modelRequired: false,
-  note: "Deterministic draft. Cursor hosted models are optional for experimental drafting; never required to run this CLI.",
+  draftSource: run.draftSource,
+  draftModel: run.draftModel ?? null,
+  note:
+    run.draftSource === "ollama"
+      ? `Drafted with local Ollama (${run.draftModel}). Evaluator remains code.`
+      : "Deterministic draft. Pass --ollama to use local qwen2.5 via Ollama.",
   run: {
     id: run.id,
     createdAt: run.createdAt,
@@ -45,6 +56,8 @@ const payload = {
     proposal: run.proposal,
     covered: run.covered,
     revised: run.revised,
+    draftSource: run.draftSource,
+    draftModel: run.draftModel,
     verdict: run.verdict,
     steps: run.steps,
     nodes: run.nodes,
@@ -53,7 +66,7 @@ const payload = {
   canvas,
   next: [
     "Open a Cursor Canvas with the factory-canvas skill using the canvas object.",
-    "Or paste prompt into a hosted Cursor model only if you need an alternate draft — then re-run evaluate.",
+    "For local model drafts: ollama serve && ollama pull qwen2.5, then pass --ollama.",
   ],
 };
 
